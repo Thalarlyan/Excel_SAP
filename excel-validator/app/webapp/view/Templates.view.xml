@@ -1,0 +1,24 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"
+          controllerName="excel.validator.controller.Templates">
+  <Page title="Templates">
+    <headerContent>
+      <Button text="New template" type="Emphasized" press=".onNew" />
+    </headerContent>
+    <Table id="templatesTable" items="{/Templates}" mode="Delete" delete=".onDelete">
+      <columns>
+        <Column><Text text="Name" /></Column>
+        <Column><Text text="Description" /></Column>
+        <Column><Text text="Strict" /></Column>
+      </columns>
+      <items>
+        <ColumnListItem type="Navigation" press=".onOpen">
+          <cells>
+            <Text text="{name}" />
+            <Text text="{description}" />
+            <Text text="{= ${strict} ? 'Yes' : 'No'}" />
+          </cells>
+        </ColumnListItem>
+      </items>
+    </Table>
+  </Page>
+</mvc:View>

@@ -1,0 +1,24 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m" xmlns:u="sap.ui.unified" xmlns:t="sap.ui.table"
+          controllerName="excel.validator.controller.Upload" height="100%">
+  <Page title="{name}" showNavButton="true" navButtonPress=".onNavBack" enableScrolling="false">
+    <content>
+      <VBox class="sapUiSmallMargin">
+        <Text text="{description}" class="sapUiTinyMarginBottom" />
+        <u:FileUploader id="fileUploader" width="100%" fileType="xlsx"
+                        buttonText="Select Excel file…" placeholder="Choose an .xlsx file"
+                        change=".onFileChange" typeMissmatch=".onTypeMismatch" />
+        <MessageStrip visible="{view>/summaryVisible}" text="{view>/summaryText}"
+                      type="{view>/summaryType}" showIcon="true" class="sapUiSmallMarginTop" />
+        <MessageStrip visible="{view>/missingVisible}" text="{view>/missingText}"
+                      type="Error" showIcon="true" class="sapUiTinyMarginTop" />
+      </VBox>
+    <t:Table id="resultTable" rows="{view>/rows}" selectionMode="None"
+            busy="{view>/busy}" class="sapUiSmallMarginBegin sapUiSmallMarginEnd"
+            xmlns:rm="sap.ui.table.rowmodes">
+    <t:rowMode>
+        <rm:Auto minRowCount="5" />
+    </t:rowMode>
+    </t:Table>
+    </content>
+  </Page>
+</mvc:View>

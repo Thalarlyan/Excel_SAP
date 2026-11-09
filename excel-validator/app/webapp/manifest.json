@@ -1,0 +1,48 @@
+{
+  "_version": "1.60.0",
+  "sap.app": {
+    "id": "excel.validator",
+    "type": "application",
+    "title": "Excel Validator",
+    "applicationVersion": { "version": "1.0.0" },
+    "dataSources": {
+      "mainService": {
+        "uri": "/odata/v4/templates/",
+        "type": "OData",
+        "settings": { "odataVersion": "4.0" }
+      }
+    }
+  },
+  "sap.ui5": {
+    "rootView": { "viewName": "excel.validator.view.App", "type": "XML", "async": true, "id": "app" },
+    "dependencies": {
+      "minUI5Version": "1.120.0",
+      "libs": { "sap.m": {}, "sap.ui.core": {}, "sap.ui.table": {}, "sap.ui.unified": {} }
+    },
+    "models": {
+      "": {
+        "dataSource": "mainService",
+        "settings": { "operationMode": "Server", "autoExpandSelect": true, "earlyRequests": true }
+      }
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "type": "View",
+        "viewType": "XML",
+        "path": "excel.validator.view",
+        "controlId": "app",
+        "controlAggregation": "pages",
+        "async": true
+      },
+      "routes": [
+        { "name": "templates", "pattern": "", "target": "templates" },
+        { "name": "upload", "pattern": "upload/{templateID}", "target": "upload" }
+      ],
+      "targets": {
+        "templates": { "viewName": "Templates", "viewId": "templates" },
+        "upload": { "viewName": "Upload", "viewId": "upload" }
+      }
+    }
+  }
+}

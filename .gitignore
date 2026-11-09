@@ -1,19 +1,51 @@
-node_modules/
 target/
-_out/
-gen/
-
-.cdsrc-private.json
 default-*.json
-*.sqlite
 
 # MTA
-mta_archives/
 *_mta_build_tmp
-*.mtar
-
-# Other
-.DS_Store
 
 # @cap-js/cds-typer
 @cds-models
+
+# Dependencies
+node_modules/
+
+# CAP build output
+gen/
+_out/
+mta_archives/
+*.mtar
+
+# Local SQLite databases (cache, dev data)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# UI5 build output
+dist/
+.ui5-cache/
+
+# Secrets and local bindings (never commit these)
+.env
+.env.*
+default-env.json
+default-services.json
+.cdsrc-private.json
+*service-key*.json
+*-key.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

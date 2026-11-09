@@ -1,0 +1,11 @@
+[data-error="true"] { 
+    background: #ffdede; 
+    color: #b00; 
+    font-weight: 600; 
+}
+
+.hdrError .sapUiTableColCellContent .sapMLabel,
+.hdrError .sapMLabel { 
+    color: #b00 !important; 
+    font-weight: 700; 
+}

@@ -1,0 +1,61 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+  <Dialog id="templateDialog" title="{dlg>/title}" contentWidth="52rem"
+          draggable="true" resizable="true" stretchOnPhone="true">
+    <content>
+      <VBox class="sapUiSmallMargin">
+        <Label text="Name" required="true" labelFor="tplName" />
+        <Input id="tplName" value="{dlg>/name}" maxLength="100"
+               valueState="{dlg>/nameState}" valueStateText="Name is required" />
+
+        <Label text="Description" class="sapUiTinyMarginTop" labelFor="tplDesc" />
+        <Input id="tplDesc" value="{dlg>/description}" maxLength="255" />
+
+        <CheckBox text="Treat headers not in the template as errors (strict)"
+                  selected="{dlg>/strict}" class="sapUiTinyMarginTop" />
+      </VBox>
+
+      <Table id="columnsTable" items="{dlg>/columns}" class="sapUiSmallMarginBeginEnd"
+             headerText="Columns" growing="false">
+        <headerToolbar>
+          <OverflowToolbar>
+            <Title text="Columns" />
+            <ToolbarSpacer />
+            <Button icon="sap-icon://add" text="Add column" press=".onAddColumn" />
+          </OverflowToolbar>
+        </headerToolbar>
+        <columns>
+          <Column width="14rem"><Text text="Header" /></Column>
+          <Column width="9rem"><Text text="Type" /></Column>
+          <Column width="6rem" hAlign="Center"><Text text="Required" /></Column>
+          <Column><Text text="Regex (optional)" /></Column>
+          <Column width="3rem" />
+        </columns>
+        <items>
+          <ColumnListItem>
+            <cells>
+              <Input value="{dlg>header}" maxLength="100" placeholder="e.g. Email"
+                     valueState="{dlg>headerState}" valueStateText="{dlg>headerStateText}" />
+              <Select selectedKey="{dlg>type}" width="100%">
+                <core:Item key="string"  text="Text" />
+                <core:Item key="number"  text="Number" />
+                <core:Item key="integer" text="Integer" />
+                <core:Item key="date"    text="Date" />
+                <core:Item key="boolean" text="Boolean" />
+              </Select>
+              <CheckBox selected="{dlg>required}" />
+              <Input value="{dlg>regex}" maxLength="300" placeholder="e.g. ^[A-Z]{3}\d{4}$"
+                     valueState="{dlg>regexState}" valueStateText="Invalid regular expression" />
+              <Button icon="sap-icon://delete" type="Transparent" press=".onRemoveColumn" />
+            </cells>
+          </ColumnListItem>
+        </items>
+      </Table>
+    </content>
+    <beginButton>
+      <Button text="Save" type="Emphasized" press=".onSaveTemplate" />
+    </beginButton>
+    <endButton>
+      <Button text="Cancel" press=".onCancelTemplate" />
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>
