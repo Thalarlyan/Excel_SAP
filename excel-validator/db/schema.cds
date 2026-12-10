@@ -6,6 +6,7 @@ entity Templates : cuid, managed {
   description : String(255);
   strict      : Boolean default true;   // felesleges fejlécek hibának számítanak
   columns     : Composition of many TemplateColumns on columns.template = $self;
+  uploads     : Association to many Uploads on uploads.template = $self;   // törléskor a service törli
 }
 
 entity TemplateColumns : cuid {
@@ -22,6 +23,8 @@ entity Uploads : cuid, managed {
   fileName   : String(255);
   rowCount   : Integer;
   errorCount : Integer;
+  valid      : Boolean;
+  result     : LargeString;   // JSON: { headers: [...], errors: [...] } az újbóli megjelenítéshez
   rows       : Composition of many UploadRows on rows.upload = $self;
 }
 
@@ -29,5 +32,5 @@ entity UploadRows {
   key ID : UUID;
   upload : Association to Uploads;
   rowNo  : Integer;
-  data   : LargeString;   // JSON: { "Fejléc": érték, ... }
+  data   : LargeString;   // JSON: { "<oszlopindex>": érték, ... } (a fejlécek a result-ban)
 }

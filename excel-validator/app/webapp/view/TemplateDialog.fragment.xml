@@ -1,5 +1,6 @@
-<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
-  <Dialog id="templateDialog" title="{dlg>/title}" contentWidth="52rem"
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+  <Dialog id="templateDialog" title="{dlg>/title}" contentWidth="60rem"
           draggable="true" resizable="true" stretchOnPhone="true">
     <content>
       <VBox class="sapUiSmallMargin">
@@ -28,7 +29,7 @@
           <Column width="9rem"><Text text="Type" /></Column>
           <Column width="6rem" hAlign="Center"><Text text="Required" /></Column>
           <Column><Text text="Regex (optional)" /></Column>
-          <Column width="3rem" />
+          <Column width="8rem" hAlign="End" />
         </columns>
         <items>
           <ColumnListItem>
@@ -45,7 +46,14 @@
               <CheckBox selected="{dlg>required}" />
               <Input value="{dlg>regex}" maxLength="300" placeholder="e.g. ^[A-Z]{3}\d{4}$"
                      valueState="{dlg>regexState}" valueStateText="Invalid regular expression" />
-              <Button icon="sap-icon://delete" type="Transparent" press=".onRemoveColumn" />
+              <HBox justifyContent="End">
+                <Button icon="sap-icon://navigation-up-arrow" type="Transparent" tooltip="Move up"
+                        press=".onMoveColumn" app:dir="up" />
+                <Button icon="sap-icon://navigation-down-arrow" type="Transparent" tooltip="Move down"
+                        press=".onMoveColumn" app:dir="down" />
+                <Button icon="sap-icon://delete" type="Transparent" tooltip="Remove column"
+                        press=".onRemoveColumn" />
+              </HBox>
             </cells>
           </ColumnListItem>
         </items>

@@ -19,19 +19,25 @@ sap.ui.define([
       this.getOwnerComponent().getRouter().navTo("upload", { templateID: id });
     },
 
-    async onDelete(oEvent) {
+    onDelete(oEvent) {
       const ctx = oEvent.getParameter("listItem").getBindingContext();
-      try {
-        await ctx.delete();
-        MessageToast.show("Template deleted");
-      } catch (e) {
-        MessageBox.error(e.message);
-      }
+      MessageBox.confirm(`Delete template "${ctx.getProperty("name")}" and all of its uploads?`, {
+        emphasizedAction: MessageBox.Action.OK,
+        onClose: async action => {
+          if (action !== MessageBox.Action.OK) return;
+          try {
+            await ctx.delete();
+            MessageToast.show("Template deleted");
+          } catch (e) {
+            MessageBox.error(e.message);
+          }
+        }
+      });
     },
 
-    // ---------- New template dialog ----------
+    // ---------- New / edit template dialog ----------
 
-    async onNew() {
+    _getDialog() {
       this._pDialog ??= Fragment.load({
         id: this.getView().getId(),
         name: "excel.validator.view.TemplateDialog",
@@ -40,10 +46,15 @@ sap.ui.define([
         this.getView().addDependent(oDialog);
         return oDialog;
       });
+      return this._pDialog;
+    },
 
-      const oDialog = await this._pDialog;
+    async _dlg() { return this._getDialog(); },
+
+    async onNew() {
+      const oDialog = await this._getDialog();
       oDialog.setModel(new JSONModel({
-        title: "New template",
+        title: "New template", editID: null,
         name: "", nameState: "None",
         description: "",
         strict: true,
@@ -52,7 +63,35 @@ sap.ui.define([
       oDialog.open();
     },
 
-    async _dlg() { return this._pDialog; },
+    async onEdit(oEvent) {
+      const ID = oEvent.getSource().getBindingContext().getProperty("ID");
+      const oDialog = await this._getDialog();
+      oDialog.setBusy(true);
+      oDialog.setModel(new JSONModel({ title: "Edit template", columns: [] }), "dlg");
+      oDialog.open();
+      try {
+        // load the template with its columns, ordered by position
+        const tpl = await this.getView().getModel()
+          .bindContext(`/Templates(${ID})`, null, { $expand: "columns($orderby=position)" })
+          .requestObject();
+        oDialog.getModel("dlg").setData({
+          title: `Edit template: ${tpl.name}`, editID: ID,
+          name: tpl.name, nameState: "None",
+          description: tpl.description || "",
+          strict: !!tpl.strict,
+          columns: tpl.columns.map(c => ({
+            ...emptyColumn(),
+            header: c.header, type: c.type || "string",
+            required: !!c.required, regex: c.regex || ""
+          }))
+        });
+      } catch (e) {
+        oDialog.close();
+        MessageBox.error(e.message || "Could not load the template.");
+      } finally {
+        oDialog.setBusy(false);
+      }
+    },
 
     async onAddColumn() {
       const oModel = (await this._dlg()).getModel("dlg");
@@ -64,6 +103,16 @@ sap.ui.define([
       const oModel = (await this._dlg()).getModel("dlg");
       const idx = Number(oEvent.getSource().getBindingContext("dlg").getPath().split("/").pop());
       oModel.getProperty("/columns").splice(idx, 1);
+      oModel.refresh(true);
+    },
+
+    async onMoveColumn(oEvent) {
+      const oModel = (await this._dlg()).getModel("dlg");
+      const cols = oModel.getProperty("/columns");
+      const idx = Number(oEvent.getSource().getBindingContext("dlg").getPath().split("/").pop());
+      const to = idx + (oEvent.getSource().data("dir") === "up" ? -1 : 1);
+      if (to < 0 || to >= cols.length) return;
+      [cols[idx], cols[to]] = [cols[to], cols[idx]];
       oModel.refresh(true);
     },
 
@@ -126,18 +175,43 @@ sap.ui.define([
       };
 
       oDialog.setBusy(true);
-      const oBinding = this.byId("templatesTable").getBinding("items");
-      const ctx = oBinding.create(payload);        // deep create: template + columns
       try {
-        await ctx.created();
+        if (d.editID) await this._update(d.editID, payload);
+        else await this._create(payload);
         oDialog.close();
-        MessageToast.show("Template created");
+        MessageToast.show(d.editID ? "Template updated" : "Template created");
       } catch (e) {
-        ctx.delete().catch(() => {});              // drop the failed transient row
         MessageBox.error(e.message || "Saving failed.");
       } finally {
         oDialog.setBusy(false);
       }
+    },
+
+    async _create(payload) {
+      const oBinding = this.byId("templatesTable").getBinding("items");
+      const ctx = oBinding.create(payload);        // deep create: template + columns
+      try {
+        await ctx.created();
+      } catch (e) {
+        ctx.delete().catch(() => {});              // drop the failed transient row
+        throw e;
+      }
+    },
+
+    // The OData V4 model can't do deep updates, so the template and its columns
+    // are sent in one PATCH; CAP replaces the columns composition.
+    async _update(ID, payload) {
+      const base = this.getOwnerComponent().getManifestEntry("/sap.app/dataSources/mainService/uri");
+      const res = await fetch(`${base}Templates(${ID})`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error?.message || `Update failed (HTTP ${res.status})`);
+      }
+      this.byId("templatesTable").getBinding("items").refresh();
     }
   });
 });

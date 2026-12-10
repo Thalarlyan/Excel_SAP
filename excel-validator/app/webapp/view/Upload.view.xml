@@ -1,24 +1,89 @@
 <mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m" xmlns:u="sap.ui.unified" xmlns:t="sap.ui.table"
+          xmlns:rm="sap.ui.table.rowmodes"
           controllerName="excel.validator.controller.Upload" height="100%">
-  <Page title="{name}" showNavButton="true" navButtonPress=".onNavBack" enableScrolling="false">
+  <Page title="{name}" showNavButton="true" navButtonPress=".onNavBack">
     <content>
       <VBox class="sapUiSmallMargin">
-        <Text text="{description}" class="sapUiTinyMarginBottom" />
+        <Text text="{description}" visible="{= !!${description} }" class="sapUiTinyMarginBottom" />
+
+        <Panel headerText="Expected columns" expandable="true" expanded="false" class="sapUiTinyMarginBottom">
+          <Table items="{path: 'columns', parameters: {$orderby: 'position'}}">
+            <columns>
+              <Column><Text text="Header" /></Column>
+              <Column><Text text="Type" /></Column>
+              <Column hAlign="Center"><Text text="Required" /></Column>
+              <Column><Text text="Regex" /></Column>
+            </columns>
+            <items>
+              <ColumnListItem>
+                <cells>
+                  <Text text="{header}" />
+                  <Text text="{type}" />
+                  <Text text="{= ${required} ? 'Yes' : '' }" />
+                  <Text text="{regex}" />
+                </cells>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </Panel>
+
         <u:FileUploader id="fileUploader" width="100%" fileType="xlsx"
-                        buttonText="Select Excel file…" placeholder="Choose an .xlsx file"
+                        buttonText="Select Excel file…" placeholder="Choose an .xlsx file to validate"
                         change=".onFileChange" typeMissmatch=".onTypeMismatch" />
+
         <MessageStrip visible="{view>/summaryVisible}" text="{view>/summaryText}"
                       type="{view>/summaryType}" showIcon="true" class="sapUiSmallMarginTop" />
-        <MessageStrip visible="{view>/missingVisible}" text="{view>/missingText}"
+        <MessageStrip visible="{= !!${view>/missingText} }" text="{view>/missingText}"
                       type="Error" showIcon="true" class="sapUiTinyMarginTop" />
+        <MessageStrip visible="{= !!${view>/headerErrorText} }" text="{view>/headerErrorText}"
+                      type="Error" showIcon="true" class="sapUiTinyMarginTop" />
+        <MessageStrip visible="{= !!${view>/warningText} }" text="{view>/warningText}"
+                      type="Warning" showIcon="true" class="sapUiTinyMarginTop" />
       </VBox>
-    <t:Table id="resultTable" rows="{view>/rows}" selectionMode="None"
-            busy="{view>/busy}" class="sapUiSmallMarginBegin sapUiSmallMarginEnd"
-            xmlns:rm="sap.ui.table.rowmodes">
-    <t:rowMode>
-        <rm:Auto minRowCount="5" />
-    </t:rowMode>
-    </t:Table>
+
+      <t:Table id="resultTable" rows="{view>/rows}" selectionMode="None" visible="{view>/summaryVisible}"
+               busy="{view>/busy}" class="sapUiSmallMarginBeginEnd"
+               noData="The file has no data rows.">
+        <t:extension>
+          <OverflowToolbar>
+            <Title text="{view>/tableTitle}" />
+            <ToolbarSpacer />
+            <Text text="Red cells are invalid – hover for the reason." />
+          </OverflowToolbar>
+        </t:extension>
+        <t:rowMode>
+          <rm:Fixed rowCount="{view>/visibleRows}" />
+        </t:rowMode>
+      </t:Table>
+
+      <Table id="uploadsTable" class="sapUiSmallMargin"
+             items="{path: 'uploads', parameters: {$orderby: 'createdAt desc'}}"
+             mode="Delete" delete=".onDeleteUpload" noDataText="No uploads for this template yet.">
+        <headerToolbar>
+          <OverflowToolbar>
+            <Title text="Previous uploads" />
+          </OverflowToolbar>
+        </headerToolbar>
+        <columns>
+          <Column><Text text="File" /></Column>
+          <Column><Text text="Uploaded" /></Column>
+          <Column hAlign="End"><Text text="Rows" /></Column>
+          <Column hAlign="End"><Text text="Cell errors" /></Column>
+          <Column><Text text="Result" /></Column>
+        </columns>
+        <items>
+          <ColumnListItem type="Active" press=".onOpenUpload">
+            <cells>
+              <Text text="{fileName}" />
+              <Text text="{createdAt}" />
+              <Text text="{rowCount}" />
+              <Text text="{errorCount}" />
+              <ObjectStatus text="{= ${valid} ? 'Valid' : 'Invalid' }"
+                            state="{= ${valid} ? 'Success' : 'Error' }" />
+            </cells>
+          </ColumnListItem>
+        </items>
+      </Table>
     </content>
   </Page>
 </mvc:View>

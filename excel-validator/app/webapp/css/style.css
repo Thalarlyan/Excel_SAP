@@ -1,11 +1,26 @@
-[data-error="true"] { 
-    background: #ffdede; 
-    color: #b00; 
-    font-weight: 600; 
+/* invalid cell: colour the whole table cell, not only the text */
+.sapUiTableCell:has([data-error="true"]) {
+    background: #ffdede;
+}
+[data-error="true"] {
+    color: #b00;
+    font-weight: 600;
 }
 
-.hdrError .sapUiTableColCellContent .sapMLabel,
-.hdrError .sapMLabel { 
-    color: #b00 !important; 
-    font-weight: 700; 
+/* header not allowed by the template (strict) or duplicated */
+.sapUiTableHeaderCell:has(.hdrError) {
+    background: #ffdede;
+}
+.sapMLabel.hdrError {
+    color: #b00 !important;
+    font-weight: 700;
+}
+
+/* extra header that is only ignored (non-strict template) */
+.sapUiTableHeaderCell:has(.hdrWarn) {
+    background: #fff3e0;
+}
+.sapMLabel.hdrWarn {
+    color: #b35c00 !important;
+    font-style: italic;
 }

@@ -5,8 +5,9 @@ sap.ui.define([
   "sap/ui/table/Column",
   "sap/m/Label",
   "sap/m/Text",
-  "sap/m/MessageBox"
-], function (Controller, JSONModel, CustomData, Column, Label, Text, MessageBox) {
+  "sap/m/MessageBox",
+  "sap/m/MessageToast"
+], function (Controller, JSONModel, CustomData, Column, Label, Text, MessageBox, MessageToast) {
   "use strict";
 
   const fmt = v => {
@@ -33,9 +34,9 @@ sap.ui.define([
     _reset() {
       this.byId("resultTable")?.destroyColumns();
       this.getView().getModel("view").setData({
-        rows: [], busy: false,
+        rows: [], busy: false, visibleRows: 5, tableTitle: "",
         summaryVisible: false, summaryText: "", summaryType: "Success",
-        missingVisible: false, missingText: ""
+        missingText: "", headerErrorText: "", warningText: ""
       });
     },
 
@@ -66,7 +67,9 @@ sap.ui.define([
         ctx.setParameter("fileName", fileName);
         ctx.setParameter("file", base64);
         await ctx.execute();
-        this._render(ctx.getBoundContext().getObject());
+        const res = ctx.getBoundContext().getObject();
+        this._render(fileName, { ...res, rows: JSON.parse(res.rows) });
+        this.byId("uploadsTable").getBinding("items")?.refresh();
       } catch (err) {
         MessageBox.error(err.message || "Validation failed.");
       } finally {
@@ -74,16 +77,64 @@ sap.ui.define([
       }
     },
 
-    _render(res) {
+    // ---------- stored uploads ----------
+
+    async onOpenUpload(oEvent) {
+      const ID = oEvent.getSource().getBindingContext().getProperty("ID");
+      const oView = this.getView().getModel("view");
+      oView.setProperty("/busy", true);
+      try {
+        const up = await this.getView().getModel()
+          .bindContext(`/Uploads(${ID})`, null, { $expand: "rows($orderby=rowNo)" })
+          .requestObject();
+        const result = JSON.parse(up.result || "{}");
+        this._render(up.fileName, {
+          valid: up.valid,
+          strict: result.strict,
+          headers: result.headers || [],
+          errors: result.errors || [],
+          rows: up.rows.map(r => ({ rowNo: r.rowNo, data: JSON.parse(r.data) }))
+        });
+      } catch (err) {
+        MessageBox.error(err.message || "Could not load the upload.");
+      } finally {
+        oView.setProperty("/busy", false);
+      }
+    },
+
+    onDeleteUpload(oEvent) {
+      const ctx = oEvent.getParameter("listItem").getBindingContext();
+      MessageBox.confirm(`Delete upload "${ctx.getProperty("fileName")}" and its stored data?`, {
+        onClose: async action => {
+          if (action !== MessageBox.Action.OK) return;
+          try {
+            await ctx.delete();
+            MessageToast.show("Upload deleted");
+          } catch (e) {
+            MessageBox.error(e.message);
+          }
+        }
+      });
+    },
+
+    // ---------- result table ----------
+
+    // res: { valid, headers: [{index, header, status, required}], errors: [{row, colIndex, column, message}],
+    //        rows: [{ rowNo, data: { <colIndex>: value } }] }
+    _render(fileName, res) {
       const oView = this.getView().getModel("view");
       const oTable = this.byId("resultTable");
 
-      // error lookup: "row|header" -> message
-      const errMap = new Map(res.errors.map(e => [e.row + "|" + e.column, e.message]));
+      // error lookup: "row|colIndex" -> message
+      const errMap = new Map(res.errors.map(e => [e.row + "|" + e.colIndex, e.message]));
 
       // columns come from the file's own headers (those with index > 0)
       const fileHeaders = res.headers.filter(h => h.index > 0);
-      const missing = res.headers.filter(h => h.status === "missing").map(h => h.header);
+      const missingReq = res.headers.filter(h => h.status === "missing" && h.required).map(h => h.header);
+      const missingOpt = res.headers.filter(h => h.status === "missing" && !h.required).map(h => h.header);
+      const extra = fileHeaders.filter(h => h.status === "extra").map(h => h.header);
+      const dup = fileHeaders.filter(h => h.status === "duplicate").map(h => h.header);
+      const strict = res.strict !== false;
 
       oTable.destroyColumns();
       oTable.addColumn(new Column({
@@ -92,39 +143,58 @@ sap.ui.define([
         template: new Text({ text: "{view>rowNo}" })
       }));
       fileHeaders.forEach((h, i) => {
-        const col = new Column({
-          label: new Label({ text: h.header }),
+        // sap.ui.table.Column is an Element (no addStyleClass), so the label carries the CSS class
+        const label = new Label({
+          text: h.status === "ok" ? h.header : `${h.header} (${h.status})`,
+          tooltip: h.status === "ok" ? h.header
+            : h.status === "duplicate" ? "This header appears more than once"
+            : "This header is not part of the template"
+        });
+        if (h.status === "duplicate" || (h.status === "extra" && strict)) label.addStyleClass("hdrError");
+        else if (h.status === "extra") label.addStyleClass("hdrWarn");
+        oTable.addColumn(new Column({
+          width: "11rem",
+          label,
           template: new Text({
             text: `{view>c${i}/v}`,
             tooltip: `{view>c${i}/msg}`,
             wrapping: false,
-            customData: [new CustomData({ key: "error", value: `{view>c${i}/err}`, writeToDom: true })]
+            customData: [new CustomData({ key: "error", value: `{= \${view>c${i}/err} ? 'true' : 'false' }`, writeToDom: true })]
           })
-        });
-        if (h.status !== "ok") col.addStyleClass("hdrError");   // extra header
-        oTable.addColumn(col);
+        }));
       });
 
       // rows -> { rowNo, c0: {v, err, msg}, c1: {...} }
-      const rows = JSON.parse(res.rows).map(r => {
+      const rows = res.rows.map(r => {
         const o = { rowNo: r.rowNo };
         fileHeaders.forEach((h, i) => {
-          const msg = errMap.get(r.rowNo + "|" + h.header);
-          o["c" + i] = { v: fmt(r.data[h.header]), err: !!msg, msg: msg || "" };
+          const msg = errMap.get(r.rowNo + "|" + h.index);
+          o["c" + i] = { v: fmt(r.data[h.index]), err: !!msg, msg: msg || "" };
         });
         return o;
       });
 
       const errCount = res.errors.length;
+      const errRows = new Set(res.errors.map(e => e.row)).size;
+      const headerErrors = [];
+      if (dup.length) headerErrors.push("Duplicate headers: " + dup.join(", "));
+      if (extra.length && strict) headerErrors.push("Headers not in the template: " + extra.join(", "));
+      const warnings = [];
+      if (missingOpt.length) warnings.push("Missing optional headers: " + missingOpt.join(", "));
+      if (extra.length && !strict) warnings.push("Ignored headers (not in the template): " + extra.join(", "));
+
       oView.setData({
         rows, busy: false,
+        visibleRows: Math.min(Math.max(rows.length, 5), 20),
+        tableTitle: `${fileName} – ${rows.length} rows`,
         summaryVisible: true,
         summaryType: res.valid ? "Success" : "Error",
         summaryText: res.valid
-          ? `File is valid (${rows.length} rows).`
-          : `${rows.length} rows checked, ${errCount} cell error(s).`,
-        missingVisible: missing.length > 0,
-        missingText: "Missing headers: " + missing.join(", ")
+          ? `${fileName} is valid (${rows.length} rows).`
+          : `${fileName}: ${rows.length} rows checked, ${errCount} cell error(s) in ${errRows} row(s).`,
+        missingText: missingReq.length ? "Missing required headers: " + missingReq.join(", ") : "",
+        headerErrorText: headerErrors.join(" · "),
+        warningText: warnings.join(" · ")
       });
     }
   });

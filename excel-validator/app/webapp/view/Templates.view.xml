@@ -4,11 +4,13 @@
     <headerContent>
       <Button text="New template" type="Emphasized" press=".onNew" />
     </headerContent>
-    <Table id="templatesTable" items="{/Templates}" mode="Delete" delete=".onDelete">
+    <Table id="templatesTable" items="{path: '/Templates', parameters: {$orderby: 'name'}}"
+           noDataText="No templates yet. Create one with “New template”." mode="Delete" delete=".onDelete">
       <columns>
         <Column><Text text="Name" /></Column>
         <Column><Text text="Description" /></Column>
-        <Column><Text text="Strict" /></Column>
+        <Column width="6rem"><Text text="Strict" /></Column>
+        <Column width="4rem" hAlign="Center" />
       </columns>
       <items>
         <ColumnListItem type="Navigation" press=".onOpen">
@@ -16,6 +18,7 @@
             <Text text="{name}" />
             <Text text="{description}" />
             <Text text="{= ${strict} ? 'Yes' : 'No'}" />
+            <Button icon="sap-icon://edit" type="Transparent" tooltip="Edit template" press=".onEdit" />
           </cells>
         </ColumnListItem>
       </items>
